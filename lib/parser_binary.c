@@ -57,6 +57,8 @@ typedef struct BinaryParser
  */
 static void	BinaryParserInit(BinaryParser *self, Checker *checker, const char *infile, TupleDesc desc, bool multi_process, Oid collation);
 static HeapTuple BinaryParserRead(BinaryParser *self, Checker *checker);
+static char *ReadBinaryRecord(Parser *parser);
+static HeapTuple ConvertBinaryRecord(Parser *parser, Checker *checker, char *record);
 static int64	BinaryParserTerm(BinaryParser *self);
 static bool BinaryParserParam(BinaryParser *self, const char *keyword, char *value);
 static void BinaryParserDumpParams(BinaryParser *self);
@@ -207,12 +209,11 @@ BinaryParserTerm(BinaryParser *self)
  * @param rd [in/out] Control information
  * @return	Return true if there is a next record, or false if EOF.
  */
-static HeapTuple
-BinaryParserRead(BinaryParser *self, Checker *checker)
+static char *
+ReadBinaryRecord(Parser *parser)
 {
-	HeapTuple	tuple;
+	BinaryParser *self = (BinaryParser *) parser;
 	char	   *record;
-	int			i;
 
 	/* Skip first offset lines in the input file */
 	if (unlikely(self->need_offset > 0))
@@ -285,6 +286,16 @@ BinaryParserRead(BinaryParser *self, Checker *checker)
 	self->used_rec_cnt++;
 	self->base.count++;
 
+	return record;
+}
+
+static HeapTuple
+ConvertBinaryRecord(Parser *parser, Checker *checker, char *record)
+{
+	BinaryParser *self = (BinaryParser *) parser;
+	HeapTuple	tuple;
+	int			i;
+
 	for (i = 0; i < self->nfield; i++)
 	{
 		/* Convert it to server encoding. */
@@ -318,6 +329,16 @@ BinaryParserRead(BinaryParser *self, Checker *checker)
 		tuple = TupleFormerTuple(&self->former);
 
 	return tuple;
+}
+
+static HeapTuple
+BinaryParserRead(BinaryParser *self, Checker *checker)
+{
+	char *record = ReadBinaryRecord((Parser *) self);
+
+	if (record == NULL)
+		return NULL;
+	return ConvertBinaryRecord((Parser *) self, checker, record);
 }
 
 static bool

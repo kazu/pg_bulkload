@@ -109,6 +109,8 @@ typedef struct CSVParser
 
 static void	CSVParserInit(CSVParser *self, Checker *checker, const char *infile, TupleDesc desc, bool multi_process, Oid collation);
 static HeapTuple	CSVParserRead(CSVParser *self, Checker *checker);
+static char **ReadCSVFields(Parser *parser);
+static HeapTuple ConvertCSVFields(Parser *parser, Checker *checker);
 static int64	CSVParserTerm(CSVParser *self);
 static bool CSVParserParam(CSVParser *self, const char *keyword, char *value);
 static void CSVParserDumpParams(CSVParser *self);
@@ -323,9 +325,7 @@ checkFieldIsNull(CSVParser *self, int field_num, int len)
 }
 
 /**
- * @brief Reads one record from the input file, converts each field's
- * character string representation into PostgreSQL internal representation
- * and store it to the line data buffer.
+ * @brief Reads one record into the parser's field buffer.
  *
  * When this function is called, it is assumed that the context is in the
  * user-defined function context.	When returning from this function,
@@ -336,13 +336,13 @@ checkFieldIsNull(CSVParser *self, int field_num, int len)
  * release these memory by releasing whole memory context.
  *
  * @param rd [in/out] Control Info.
- * @return Returns true when successful, false when EOF is found.
+ * @return Borrowed field pointers, or NULL at EOF.
  * @note When an error is found, it returns to the caller through ereport().
  */
-static HeapTuple
-CSVParserRead(CSVParser *self, Checker *checker)
+static char **
+ReadCSVFields(Parser *parser)
 {
-	HeapTuple	tuple;			/* return tuple */
+	CSVParser  *self = (CSVParser *) parser;
 	int			i = 0;			/* Index of the scanned character */
 	int			ret;
 	char		c;				/* Cache for the scanned character */
@@ -360,7 +360,6 @@ CSVParserRead(CSVParser *self, Checker *checker)
 	int			dst;			/* Index to the next destination */
 	int			src;			/* Index to the next source */
 	int			field_num = 0;	/* Number of self->fields already parsed */
-	int			parsed_field;
 
 	/*
 	 * If EOF found in the previous calls, returns zero.
@@ -707,8 +706,18 @@ skip_done:
 
 	}
 
+	return self->fields;
+}
+
+static HeapTuple
+ConvertCSVFields(Parser *parser, Checker *checker)
+{
+	CSVParser  *self = (CSVParser *) parser;
+	HeapTuple	tuple;
+	int			i;
+	int			parsed_field = self->base.parsing_field;
+
 	/* Convert it to server encoding. */
-	parsed_field = self->base.parsing_field;
 	for (i = 0; i < parsed_field; i++)
 	{
 		if (self->fields[i] == NULL)
@@ -728,6 +737,14 @@ skip_done:
 		tuple = TupleFormerTuple(&self->former);
 
 	return tuple;
+}
+
+static HeapTuple
+CSVParserRead(CSVParser *self, Checker *checker)
+{
+	if (ReadCSVFields((Parser *) self) == NULL)
+		return NULL;
+	return ConvertCSVFields((Parser *) self, checker);
 }
 
 static bool
