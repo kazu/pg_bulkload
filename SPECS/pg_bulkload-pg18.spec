@@ -10,7 +10,7 @@
 
 Summary:        High speed data load utility for PostgreSQL
 Name:           %{sname}
-Version:        3.1.23
+Version:        3.1.24
 Release:        1%{?dist}
 License:        BSD
 Group:          Applications/Databases
@@ -57,12 +57,17 @@ install -d %{buildroot}%{pg_contribdir}
 install -d %{buildroot}%{pg_extensiondir}
 install -d %{buildroot}%{_bcdir}
 
+USE_PGXS=1 make -C lib install-library-headers \
+    DESTDIR=%{buildroot} MAJORVERSION=%{pgmajorversion}
+
 install -m 755 bin/pg_bulkload                 %{buildroot}%{_bindir}/pg_bulkload
 install -m 755 bin/postgresql                  %{buildroot}%{_bindir}/postgresql
 install -m 755 lib/pg_bulkload.so              %{buildroot}%{_libdir}/pg_bulkload.so
+install -m 755 lib/libpgbulkload.so            %{buildroot}%{_libdir}/libpgbulkload.so
 install -m 644 lib/pg_bulkload.bc %{buildroot}%{_bcdir}/pg_bulkload.bc
 
 install -m 644 lib/pg_bulkload.control         %{buildroot}%{pg_extensiondir}/pg_bulkload.control
+install -m 644 lib/pg_bulkload--3.1.23--3.1.24.sql %{buildroot}%{pg_extensiondir}/pg_bulkload--3.1.23--3.1.24.sql
 install -m 644 lib/pg_bulkload--%{version}.sql        %{buildroot}%{pg_extensiondir}/pg_bulkload--%{version}.sql
 
 # sample_*.ctl files are needed for rpm users.
@@ -75,12 +80,15 @@ install -m 644 docs/sample_csv.ctl              %{buildroot}%{pg_contribdir}/sam
 %{_bindir}/pg_bulkload
 %{_bindir}/postgresql
 %{_libdir}/pg_bulkload.so
+%{_libdir}/libpgbulkload.so
 %defattr(644,root,root,755)
+%{_includedir}/server/extension/libpgbulkload
 #%doc README.pg_bulkload
 %{pg_contribdir}/sample_bin.ctl
 %{pg_contribdir}/sample_csv.ctl
 %{pg_extensiondir}/pg_bulkload.control
 %{pg_extensiondir}/pg_bulkload--%{version}.sql
+%{pg_extensiondir}/pg_bulkload--3.1.23--3.1.24.sql
 
 %files llvmjit
 %defattr(0755,root,root)

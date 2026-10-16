@@ -18,6 +18,7 @@
 
 #include "logger.h"
 #include "reader.h"
+#include "libpgbulkload.h"
 #include "pg_strutil.h"
 #include "pg_profile.h"
 
@@ -109,8 +110,6 @@ typedef struct CSVParser
 
 static void	CSVParserInit(CSVParser *self, Checker *checker, const char *infile, TupleDesc desc, bool multi_process, Oid collation);
 static HeapTuple	CSVParserRead(CSVParser *self, Checker *checker);
-static char **ReadCSVFields(Parser *parser);
-static HeapTuple ConvertCSVFields(Parser *parser, Checker *checker);
 static int64	CSVParserTerm(CSVParser *self);
 static bool CSVParserParam(CSVParser *self, const char *keyword, char *value);
 static void CSVParserDumpParams(CSVParser *self);
@@ -339,7 +338,7 @@ checkFieldIsNull(CSVParser *self, int field_num, int len)
  * @return Borrowed field pointers, or NULL at EOF.
  * @note When an error is found, it returns to the caller through ereport().
  */
-static char **
+char **
 ReadCSVFields(Parser *parser)
 {
 	CSVParser  *self = (CSVParser *) parser;
@@ -709,7 +708,7 @@ skip_done:
 	return self->fields;
 }
 
-static HeapTuple
+HeapTuple
 ConvertCSVFields(Parser *parser, Checker *checker)
 {
 	CSVParser  *self = (CSVParser *) parser;

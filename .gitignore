@@ -31,5 +31,6 @@ bin/results
 # Some more
 lib/exports.list
 lib/pg_bulkload--*.sql
+!lib/pg_bulkload--3.1.23--3.1.24.sql
 lib/pg_bulkload.control
 util/pg_timestamp.sql

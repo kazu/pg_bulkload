@@ -1,0 +1,6 @@
+\set ON_ERROR_STOP on
+CREATE OR REPLACE FUNCTION pgbulkload.pg_bulkload(
+    IN options text[], OUT skip bigint, OUT count bigint,
+    OUT parse_errors bigint, OUT duplicate_new bigint, OUT duplicate_old bigint,
+    OUT system_time float8, OUT user_time float8, OUT duration float8
+) AS :'module', 'pg_bulkload' LANGUAGE C VOLATILE STRICT;

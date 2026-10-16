@@ -1,0 +1,1 @@
+-- SQL objects are unchanged; the installed module now calls libpgbulkload.so.

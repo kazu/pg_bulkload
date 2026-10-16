@@ -1,0 +1,2 @@
+ARG BUILD_PROFILE=0
+FROM ppbl-t3-baseline:${BUILD_PROFILE}

@@ -20,6 +20,7 @@
 #include "binary.h"
 #include "logger.h"
 #include "reader.h"
+#include "libpgbulkload.h"
 #include "pg_strutil.h"
 #include "pg_profile.h"
 
@@ -57,8 +58,6 @@ typedef struct BinaryParser
  */
 static void	BinaryParserInit(BinaryParser *self, Checker *checker, const char *infile, TupleDesc desc, bool multi_process, Oid collation);
 static HeapTuple BinaryParserRead(BinaryParser *self, Checker *checker);
-static char *ReadBinaryRecord(Parser *parser);
-static HeapTuple ConvertBinaryRecord(Parser *parser, Checker *checker, char *record);
 static int64	BinaryParserTerm(BinaryParser *self);
 static bool BinaryParserParam(BinaryParser *self, const char *keyword, char *value);
 static void BinaryParserDumpParams(BinaryParser *self);
@@ -207,9 +206,9 @@ BinaryParserTerm(BinaryParser *self)
  *	 - Get back the stored head byte, and store the head byte of the next record.
  *	 - Update the number of records used.
  * @param rd [in/out] Control information
- * @return	Return true if there is a next record, or false if EOF.
+ * @return Borrowed record bytes, or NULL at EOF.
  */
-static char *
+char *
 ReadBinaryRecord(Parser *parser)
 {
 	BinaryParser *self = (BinaryParser *) parser;
@@ -289,7 +288,16 @@ ReadBinaryRecord(Parser *parser)
 	return record;
 }
 
-static HeapTuple
+const Field *
+GetBinaryFields(Parser *parser, int *count)
+{
+	BinaryParser *self = (BinaryParser *) parser;
+
+	*count = self->nfield;
+	return self->fields;
+}
+
+HeapTuple
 ConvertBinaryRecord(Parser *parser, Checker *checker, char *record)
 {
 	BinaryParser *self = (BinaryParser *) parser;
