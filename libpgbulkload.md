@@ -25,7 +25,7 @@ PG18 用 RPM も `install-library-headers` を使い、公開ヘッダーと依�
 
 入口は `include/libpgbulkload.h`。既存の `Reader`、`Parser`、`Checker`、`TupleFormer`、`Filter`、`Writer`、`Spooler` とその既存 API は変更しない。`lib/libpgbulkload_exports.txt` に外部公開する関数を列挙し、それ以外のシンボルはライブラリ内部に留める。`ParserInit`、`ParserRead`、`ParserTerm`、`WriterInsert` などは既存構造体の関数ポインターを呼ぶマクロである。
 
-ライブラリ内部の呼び出しには `-fno-semantic-interposition` を使い、公開した関数をローカル定義へ直接呼べるようにする。利用側からのリンクと既存の関数ポインターによる差し替えは維持する。内部呼び出しを LD_PRELOAD 等で置き換えることは前提にしない。
+ライブラリ内部の呼び出しは `-Bsymbolic-functions` でローカル定義へ結び付ける。通常の parser callback は読み出しと変換の private inline 関数を使い、公開 API も同じ実装を呼ぶ。利用側からのリンクと既存の関数ポインターによる差し替えは維持する。内部呼び出しを LD_PRELOAD 等で置き換えることは前提にしない。
 
 通常の SQL 呼び出しは `Datum RunBulkLoad(FunctionCallInfo fcinfo)` へ、元の SQL 関数と同じ text[] 引数、8 OUT 列の戻り値情報を渡す。権限、パラメーター検査、エラー行処理と後始末もこの入口に残す。利用側の C 拡張からの実例が `tests/library/consumer.c` の `consume_bulkload` である。
 

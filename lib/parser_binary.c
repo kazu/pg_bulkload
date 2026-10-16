@@ -208,8 +208,8 @@ BinaryParserTerm(BinaryParser *self)
  * @param rd [in/out] Control information
  * @return Borrowed record bytes, or NULL at EOF.
  */
-char *
-ReadBinaryRecord(Parser *parser)
+static pg_attribute_always_inline char *
+ReadBinaryRecordInternal(Parser *parser)
 {
 	BinaryParser *self = (BinaryParser *) parser;
 	char	   *record;
@@ -297,8 +297,8 @@ GetBinaryFields(Parser *parser, int *count)
 	return self->fields;
 }
 
-HeapTuple
-ConvertBinaryRecord(Parser *parser, Checker *checker, char *record)
+static pg_attribute_always_inline HeapTuple
+ConvertBinaryRecordInternal(Parser *parser, Checker *checker, char *record)
 {
 	BinaryParser *self = (BinaryParser *) parser;
 	HeapTuple	tuple;
@@ -342,11 +342,23 @@ ConvertBinaryRecord(Parser *parser, Checker *checker, char *record)
 static HeapTuple
 BinaryParserRead(BinaryParser *self, Checker *checker)
 {
-	char *record = ReadBinaryRecord((Parser *) self);
+	char *record = ReadBinaryRecordInternal((Parser *) self);
 
 	if (record == NULL)
 		return NULL;
-	return ConvertBinaryRecord((Parser *) self, checker, record);
+	return ConvertBinaryRecordInternal((Parser *) self, checker, record);
+}
+
+char *
+ReadBinaryRecord(Parser *parser)
+{
+	return ReadBinaryRecordInternal(parser);
+}
+
+HeapTuple
+ConvertBinaryRecord(Parser *parser, Checker *checker, char *record)
+{
+	return ConvertBinaryRecordInternal(parser, checker, record);
 }
 
 static bool

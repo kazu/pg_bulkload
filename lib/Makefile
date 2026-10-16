@@ -37,8 +37,7 @@ DATA_built = pg_bulkload--$(BULKLOAD_VERSION).sql \
 DATA = pg_bulkload--3.1.23--3.1.24.sql
 
 PG_CPPFLAGS = -I../include -I$(libpq_srcdir)
-PG_CFLAGS = -fno-semantic-interposition
-SHLIB_LINK = $(libpq) -lpthread
+SHLIB_LINK = $(libpq) -lpthread -Wl,-Bsymbolic-functions
 
 # handle to which function to be published from this shared library
 # see src/Makefile.shlib in PostgreSQL

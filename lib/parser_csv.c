@@ -338,8 +338,8 @@ checkFieldIsNull(CSVParser *self, int field_num, int len)
  * @return Borrowed field pointers, or NULL at EOF.
  * @note When an error is found, it returns to the caller through ereport().
  */
-char **
-ReadCSVFields(Parser *parser)
+static pg_attribute_always_inline char **
+ReadCSVFieldsInternal(Parser *parser)
 {
 	CSVParser  *self = (CSVParser *) parser;
 	int			i = 0;			/* Index of the scanned character */
@@ -708,8 +708,8 @@ skip_done:
 	return self->fields;
 }
 
-HeapTuple
-ConvertCSVFields(Parser *parser, Checker *checker)
+static pg_attribute_always_inline HeapTuple
+ConvertCSVFieldsInternal(Parser *parser, Checker *checker)
 {
 	CSVParser  *self = (CSVParser *) parser;
 	HeapTuple	tuple;
@@ -741,9 +741,21 @@ ConvertCSVFields(Parser *parser, Checker *checker)
 static HeapTuple
 CSVParserRead(CSVParser *self, Checker *checker)
 {
-	if (ReadCSVFields((Parser *) self) == NULL)
+	if (ReadCSVFieldsInternal((Parser *) self) == NULL)
 		return NULL;
-	return ConvertCSVFields((Parser *) self, checker);
+	return ConvertCSVFieldsInternal((Parser *) self, checker);
+}
+
+char **
+ReadCSVFields(Parser *parser)
+{
+	return ReadCSVFieldsInternal(parser);
+}
+
+HeapTuple
+ConvertCSVFields(Parser *parser, Checker *checker)
+{
+	return ConvertCSVFieldsInternal(parser, checker);
 }
 
 static bool
