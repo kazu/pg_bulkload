@@ -46,3 +46,7 @@ ValidateLSFDirectory
 SpoolerOpen
 SpoolerInsert
 SpoolerClose
+CreateLogger
+LoggerLog
+LoggerClose
+tuple_to_cstring
